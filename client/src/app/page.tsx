@@ -27,7 +27,7 @@ export default function Home() {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/properties",
+        "/api/properties",
         { signal: AbortSignal.timeout(10000) }
       );
 

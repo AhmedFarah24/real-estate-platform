@@ -1,0 +1,80 @@
+name: Production Build & Accessibility CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: Run ESLint
+        working-directory: client
+        run: npm run lint
+
+      - name: Production build
+        working-directory: client
+        run: npm run build
+
+      - name: Create CI environment
+        run: |
+          cat > .env <<'ENV'
+          NODE_ENV=production
+          POSTGRES_USER=ci_admin
+          POSTGRES_PASSWORD=ci_test_password_123
+          POSTGRES_DB=real_estate_ci
+          POSTGRES_PORT=5432
+          DATABASE_URL=postgres://ci_admin:ci_test_password_123@db:5432/real_estate_ci
+          PORT=5000
+          CLIENT_PORT=80
+          FRONTEND_URL=http://localhost
+          ADMIN_API_KEY=ci_dummy_admin_key
+          ENV
+
+      - name: Start Docker services
+        run: docker compose -f docker-compose.prod.yml up --build -d
+
+      - name: Wait for application
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://localhost:5000/health | grep -q '"healthy"' && curl -fsS http://localhost > /dev/null; then
+              echo "Application is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -f docker-compose.prod.yml logs
+          exit 1
+
+      - name: Install Chromium
+        working-directory: client
+        run: npx playwright install --with-deps chromium
+
+      - name: Run accessibility tests
+        working-directory: client
+        run: npm run test:a11y
+
+      - name: Verify non-root API
+        run: test "$(docker exec real_estate_api_prod whoami)" = "node"
+
+      - name: Clean up CI containers
+        if: always()
+        run: docker compose -f docker-compose.prod.yml down -v
