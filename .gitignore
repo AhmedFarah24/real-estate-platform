@@ -16,3 +16,4 @@ dist/
 *.log
 test-results/
 playwright-report/
+*.bak
