@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300">
+<rect width="1200" height="300" rx="20" fill="#1e3a8a"/>
+<text x="600" y="125" fill="white" font-size="52" font-family="Arial" text-anchor="middle">Example Home Services</text>
+<text x="600" y="195" fill="white" font-size="28" font-family="Arial" text-anchor="middle">Your Neighborhood Home Service Partner</text>
+</svg>

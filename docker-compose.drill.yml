@@ -1,0 +1,4 @@
+services:
+  api:
+    environment:
+      RESO_API_BASE_URL: https://httpbin.org/status/500
